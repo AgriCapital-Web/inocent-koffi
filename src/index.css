@@ -180,3 +180,14 @@
   .agri-story-copy { padding: 2.5rem 1.25rem; }
   .agri-editorial-media img { aspect-ratio: 1 / 1; }
 }
+
+
+/* Transitions sobres du journal éditorial */
+@keyframes news-hero-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes newsHeroIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}

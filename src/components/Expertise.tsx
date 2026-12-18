@@ -24,7 +24,7 @@ const Expertise = ({ full = false }: Props) => {
   const c = getExpertiseContent(language);
 
   return (
-    <section id="expertises" className="relative py-14 sm:py-20 lg:py-28 overflow-hidden bg-background">
+    <section id="expertises" className={`relative overflow-hidden bg-background ${full ? "py-14 sm:py-20 lg:py-28" : "py-12 sm:py-14 lg:py-16"}`}>
       {/* subtle premium backdrop */}
       <div
         aria-hidden
@@ -54,7 +54,7 @@ const Expertise = ({ full = false }: Props) => {
           <p className="mt-3 text-sm sm:text-base text-muted-foreground/90">{c.lead2}</p>
         </motion.div>
 
-        <div className="mt-10 sm:mt-14 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+        <div className={`grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 sm:gap-4 ${full ? "mt-10 sm:mt-14" : "mt-7 sm:mt-9"}`}>
           {c.blocks.map((block, i) => {
             const Icon = icons[block.icon];
             const groups = full ? block.groups : block.groups.map((g) => ({ ...g, items: g.items.slice(0, 4) }));
@@ -65,7 +65,7 @@ const Expertise = ({ full = false }: Props) => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ duration: 0.5, delay: (i % 3) * 0.1 }}
-                className="group relative flex h-full flex-col rounded-2xl border border-border/60 bg-card p-5 sm:p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-xl"
+                className="group relative flex h-full flex-col rounded-2xl border border-border/60 bg-card p-4 sm:p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-xl"
               >
                 <div className="flex items-start gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent">
@@ -109,7 +109,7 @@ const Expertise = ({ full = false }: Props) => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-60px" }}
           transition={{ duration: 0.6 }}
-          className="mt-12 sm:mt-16 rounded-2xl border border-border/60 bg-secondary/40 p-6 sm:p-8 lg:p-10"
+          className={`rounded-2xl border border-border/60 bg-secondary/40 p-4 sm:p-6 lg:p-7 ${full ? "mt-12 sm:mt-16" : "mt-8 sm:mt-10"}`}
         >
           <h3 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">{c.chain.title}</h3>
           <p className="mt-3 max-w-3xl text-sm sm:text-base text-muted-foreground">{c.chain.lead}</p>
@@ -129,7 +129,7 @@ const Expertise = ({ full = false }: Props) => {
         </motion.div>
 
         {/* What I can help with */}
-        <div className="mt-12 sm:mt-16 grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div className={`grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3 ${full ? "mt-12 sm:mt-16" : "mt-8 sm:mt-10"}`}>
           <div className="lg:col-span-2">
             <h3 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">{c.help.title}</h3>
             <dl className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -149,7 +149,7 @@ const Expertise = ({ full = false }: Props) => {
             </dl>
           </div>
 
-          <aside className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-6 sm:p-8">
+          <aside className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-5 sm:p-6">
             <h3 className="font-display text-lg sm:text-xl font-bold text-foreground">{c.approach.title}</h3>
             <ul className="mt-4 space-y-3">
               {c.approach.lines.map((line) => (

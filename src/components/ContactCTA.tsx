@@ -110,7 +110,7 @@ const ContactCTA = () => {
     <section
       id="contact-cta"
       aria-labelledby="contact-cta-title"
-      className="relative py-20 sm:py-28 overflow-hidden"
+      className="relative py-14 sm:py-16 lg:py-20 overflow-hidden"
     >
       {/* Background */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary to-primary/90" aria-hidden="true" />
@@ -124,7 +124,7 @@ const ContactCTA = () => {
       />
 
       <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid lg:grid-cols-[6fr_5fr] gap-10 lg:gap-16 items-center max-w-6xl mx-auto">
+        <div className="grid lg:grid-cols-[6fr_5fr] gap-8 lg:gap-12 items-center max-w-6xl mx-auto">
           {/* Left — pitch */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -191,7 +191,7 @@ const ContactCTA = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
             onSubmit={handleSubmit}
-            className="bg-background/95 backdrop-blur-sm rounded-2xl p-6 sm:p-8 shadow-2xl border border-border/50"
+            className="bg-background/95 backdrop-blur-sm rounded-2xl p-5 sm:p-6 shadow-2xl border border-border/50"
             aria-label={t.formTitle}
           >
             <h3 className="text-lg font-bold text-foreground mb-5">{t.formTitle}</h3>

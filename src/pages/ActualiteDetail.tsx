@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import DOMPurify from "dompurify";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Copy, Eye, MessageCircle, Play, CalendarDays, Clock3 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Copy, Eye, MessageCircle, Play, CalendarDays, Clock3, ChevronLeft, ChevronRight, Pause } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import NotFound from "@/pages/NotFound";
@@ -61,6 +61,8 @@ export default function ActualiteDetail() {
   const { language } = useLanguage();
   const [view, setView] = useState(0);
   const [shares, setShares] = useState(0);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPlaying, setHeroPlaying] = useState(true);
 
   const { data: article, isLoading } = useQuery({
     queryKey: ["news-article", slug],
@@ -99,11 +101,24 @@ export default function ActualiteDetail() {
   }, [article]);
 
   const arr = useMemo(() => {
-    const a = parseArray(article?.images);
-    return (a.length ? a : article?.featured_image ? [article.featured_image] : []).map(media);
+    const sources = [article?.featured_image, ...parseArray(article?.images)]
+      .filter((value): value is string => Boolean(value));
+    return Array.from(new Set(sources)).map(media);
   }, [article]);
 
-  const vids = article ? parseArray(article.videos).map(media) : [];
+  const vids = useMemo(() => article ? parseArray(article.videos).map(media) : [], [article]);
+  const heroSlides = useMemo(() => [
+    ...arr.map((src) => ({ type: "image" as const, src })),
+    ...vids.map((src) => ({ type: "video" as const, src })),
+  ], [arr, vids]);
+  const heroSlide = heroSlides[heroIndex] || (arr[0] ? { type: "image" as const, src: arr[0] } : null);
+
+  useEffect(() => { setHeroIndex(0); }, [article?.id]);
+  useEffect(() => {
+    if (!heroPlaying || heroSlides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => setHeroIndex((current) => (current + 1) % heroSlides.length), 5200);
+    return () => window.clearTimeout(timer);
+  }, [heroIndex, heroPlaying, heroSlides.length]);
   const loc = (key: "title" | "excerpt" | "content") => ((article as any)?.[key + "_" + language] || (article as any)?.[key + "_fr"] || "").trim();
   const title = loc("title");
   const excerpt = loc("excerpt") || strip(loc("content")).slice(0, 260);
@@ -145,12 +160,18 @@ export default function ActualiteDetail() {
       <div className="min-h-screen bg-[#f4f1ea] text-[#151515]">
         <Navbar />
         <main className="pt-20">
-          <section className="relative isolate min-h-[78vh] overflow-hidden bg-[#0b0d0c] text-white sm:min-h-[82vh]">
-            {mainImage && <div className="absolute inset-0">{image(mainImage, title, "h-full w-full object-cover object-center scale-[1.03]")}</div>}
+          <section className="relative isolate min-h-[min(78vh,820px)] overflow-hidden bg-[#0b0d0c] text-white sm:min-h-[min(82vh,880px)]">
+            {heroSlide && (
+              <div key={heroSlide.src} className="absolute inset-0">
+                {heroSlide.type === "video"
+                  ? <video src={heroSlide.src} autoPlay muted loop playsInline preload="metadata" poster={mainImage} className="h-full w-full object-cover object-center" aria-label={title} />
+                  : <img src={heroSlide.src} alt={title} className="h-full w-full scale-[1.03] object-cover object-center" loading="eager" fetchPriority="high" />}
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-[#080908] via-[#080908]/65 to-[#080908]/10" />
             <div className="absolute inset-0 bg-gradient-to-r from-[#080908]/80 via-transparent to-transparent" />
             <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_80%_15%,rgba(201,154,74,.32),transparent_28%)]" />
-            <div className="relative mx-auto flex min-h-[78vh] w-full max-w-[120rem] items-end px-4 pb-10 pt-24 sm:min-h-[82vh] sm:px-8 sm:pb-14 lg:px-14 lg:pb-20">
+            <div className="relative mx-auto flex min-h-[min(78vh,820px)] w-full max-w-[120rem] items-end px-4 pb-14 pt-24 sm:min-h-[min(82vh,880px)] sm:px-8 sm:pb-20 lg:px-14">
               <div className="max-w-6xl">
                 <Link to="/actualites" className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/20 px-4 py-2 text-[11px] font-bold uppercase tracking-[.22em] text-white/70 backdrop-blur-md transition hover:bg-white/10 hover:text-white"><ArrowLeft className="h-3.5 w-3.5" /> Actualités</Link>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-white/70">
@@ -164,7 +185,17 @@ export default function ActualiteDetail() {
                 <p className="mt-5 text-xs uppercase tracking-[.18em] text-white/45">Par {article.author || "Inocent KOFFI"}</p>
               </div>
             </div>
-            <div className="absolute bottom-5 right-5 hidden items-center gap-2 text-[10px] uppercase tracking-[.3em] text-white/45 lg:flex"><span className="h-px w-12 bg-white/30" /> Journal · reportage <span className="h-px w-12 bg-white/30" /></div>
+            {heroSlides.length > 1 && (
+              <>
+                <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20"><div key={heroIndex} className="h-full origin-left bg-[#c99a4a]" style={{ animation: heroPlaying ? "news-hero-progress 5.2s linear both" : "none", width: "100%" }} /></div>
+                <div className="absolute bottom-7 right-5 flex items-center gap-2 sm:right-10">
+                  <span className="mr-2 text-xs font-bold tabular-nums text-white/80">{String(heroIndex + 1).padStart(2, "0")} / {String(heroSlides.length).padStart(2, "0")}</span>
+                  <button aria-label="Média précédent" onClick={() => setHeroIndex((i) => (i - 1 + heroSlides.length) % heroSlides.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/20 backdrop-blur transition hover:bg-white/20"><ChevronLeft className="h-5 w-5" /></button>
+                  <button aria-label={heroPlaying ? "Mettre le diaporama en pause" : "Lire le diaporama"} onClick={() => setHeroPlaying((value) => !value)} className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/20 backdrop-blur transition hover:bg-white/20">{heroPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</button>
+                  <button aria-label="Média suivant" onClick={() => setHeroIndex((i) => (i + 1) % heroSlides.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/20 backdrop-blur transition hover:bg-white/20"><ChevronRight className="h-5 w-5" /></button>
+                </div>
+              </>
+            )}
           </section>
 
           <section className="site-container py-12 sm:py-16 lg:py-20">
