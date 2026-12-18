@@ -33,7 +33,7 @@ export default function HomeExpertises() {
   };
 
   return (
-    <section className="bg-background py-16 sm:py-20 lg:py-24" aria-labelledby="home-expertises">
+    <section className="bg-background py-12 sm:py-14 lg:py-16" aria-labelledby="home-expertises">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-3xl">
@@ -54,12 +54,12 @@ export default function HomeExpertises() {
           onMouseLeave={() => setPaused(false)}
           onTouchStart={() => setPaused(true)}
           onFocus={() => setPaused(true)}
-          className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {c.items.map(([title, text], i) => {
             const Icon = icons[i];
             return (
-              <article key={title} className={`flex w-[85%] shrink-0 snap-start flex-col rounded-2xl border p-6 transition-colors sm:w-[46%] lg:w-[31.5%] ${active === i ? "border-accent bg-card shadow-lg" : "border-border bg-card"}`}>
+              <article key={title} className={`flex w-[85%] shrink-0 snap-start flex-col rounded-2xl border p-5 transition-colors sm:w-[46%] lg:w-[31.5%] ${active === i ? "border-accent bg-card shadow-lg" : "border-border bg-card"}`}>
                 <div className="flex items-center justify-between">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Icon className="h-5 w-5" aria-hidden /></span>
                   <span className="font-display text-sm font-bold text-muted-foreground">0{i + 1}</span>
