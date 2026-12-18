@@ -16,8 +16,8 @@ const ContactCTA = lazy(() => import("@/components/ContactCTA"));
 const Footer = lazy(() => import("@/components/Footer"));
 
 const LoadingFallback = () => (
-  <div className="flex min-h-[160px] items-center justify-center" aria-hidden="true">
-    <div className="h-7 w-7 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+  <div className="flex min-h-[48px] items-center justify-center" aria-hidden="true">
+    <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
   </div>
 );
 
