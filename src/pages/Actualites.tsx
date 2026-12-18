@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
-import { ArrowRight, Clock3, Eye, Search, Sparkles, Play, CalendarDays } from "lucide-react";
+import { ArrowRight, Clock3, Eye, Search, Sparkles, Play, CalendarDays, ChevronLeft, ChevronRight, Pause } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +25,9 @@ export default function Actualites() {
   const N = pagesFor(language).news;
   const [cat, setCat] = useState("Toutes");
   const [q, setQ] = useState("");
-  const [cinema, setCinema] = useState(true);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPlaying, setHeroPlaying] = useState(true);
+  const [mediaIndex, setMediaIndex] = useState(0);
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["personal-news"],
@@ -42,9 +44,36 @@ export default function Actualites() {
   const categories = useMemo(() => ["Toutes", ...Array.from(new Set(items.map(i => i.category?.trim()).filter(Boolean) as string[]))], [items]);
   const filtered = useMemo(() => items.filter(i => (cat === "Toutes" || i.category === cat) && (!q || [loc(i, "title"), loc(i, "excerpt"), strip(loc(i, "content")), i.category].join(" ").toLowerCase().includes(q.toLowerCase()))), [items, cat, q, language]);
   const featured = filtered.find(i => i.is_featured) || filtered[0];
-  const others = filtered.filter(i => i.id !== featured?.id);
+  const heroArticles = useMemo(() => {
+    const pinned = filtered.filter((item) => item.is_featured);
+    return [...pinned, ...filtered.filter((item) => !item.is_featured)].slice(0, 5);
+  }, [filtered]);
+  const heroArticle = heroArticles[heroIndex] || featured;
+  const others = filtered.filter(i => i.id !== heroArticle?.id);
+  const heroMedia = useMemo(() => {
+    if (!heroArticle) return [];
+    const images = [heroArticle.featured_image, ...parseArray(heroArticle.images)]
+      .filter((value): value is string => Boolean(value))
+      .map((value) => media(value));
+    const videos = parseArray(heroArticle.videos).map((value) => media(value)).filter(Boolean);
+    return [
+      ...Array.from(new Set(images)).map((src) => ({ type: "image" as const, src })),
+      ...videos.map((src) => ({ type: "video" as const, src })),
+    ];
+  }, [heroArticle]);
 
-  useEffect(() => setCinema(true), [featured?.id]);
+  useEffect(() => { setHeroIndex(0); }, [cat, q]);
+  useEffect(() => { setMediaIndex(0); }, [heroArticle?.id]);
+  useEffect(() => {
+    if (!heroPlaying || heroArticles.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => setHeroIndex((current) => (current + 1) % heroArticles.length), 7200);
+    return () => window.clearTimeout(timer);
+  }, [heroIndex, heroPlaying, heroArticles.length]);
+  useEffect(() => {
+    if (!heroPlaying || heroMedia.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => setMediaIndex((current) => (current + 1) % heroMedia.length), 5200);
+    return () => window.clearTimeout(timer);
+  }, [mediaIndex, heroMedia.length, heroPlaying]);
 
   return (
     <>
@@ -55,30 +84,47 @@ export default function Actualites() {
       <div className="min-h-screen bg-[#f4f1ea] text-[#151515]">
         <Navbar />
         <main className="pt-20">
-          <section className="relative min-h-[82vh] overflow-hidden bg-[#0b0d0c] text-white">
-            {featured && <div className={"absolute inset-0 " + (cinema ? "scale-[1.04] transition-transform duration-[1800ms]" : "")}>{safeImage(media(parseArray(featured.images)[0] || featured.featured_image), loc(featured, "title"))}</div>}
+          <section className="relative min-h-[min(82vh,850px)] overflow-hidden bg-[#0b0d0c] text-white sm:min-h-[min(88vh,900px)]">
+            {heroMedia[mediaIndex] && (
+              <div key={heroMedia[mediaIndex].src} className="absolute inset-0">
+                {heroMedia[mediaIndex].type === "video"
+                  ? <video src={heroMedia[mediaIndex].src} autoPlay muted loop playsInline preload="metadata" poster={heroMedia.find((item) => item.type === "image")?.src} className="h-full w-full object-cover" aria-label={heroArticle ? loc(heroArticle, "title") : "Actualité"} />
+                  : safeImage(heroMedia[mediaIndex].src, heroArticle ? loc(heroArticle, "title") : "Actualité")}
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-[#080908] via-[#080908]/65 to-[#080908]/15" />
             <div className="absolute inset-0 bg-gradient-to-r from-[#080908]/75 via-[#080908]/20 to-transparent" />
             <div className="absolute inset-0 [background-image:radial-gradient(circle_at_78%_18%,rgba(201,154,74,.3),transparent_30%)]" />
 
-            <div className="relative mx-auto flex min-h-[82vh] w-full max-w-[120rem] items-end px-4 pb-10 pt-24 sm:px-8 sm:pb-16 lg:px-14 lg:pb-20">
-              {featured ? (
-                <div className="max-w-6xl">
+            <div className="relative mx-auto flex min-h-[min(82vh,850px)] w-full max-w-[120rem] items-end px-4 pb-14 pt-24 sm:min-h-[min(88vh,900px)] sm:px-8 sm:pb-20 lg:px-14">
+              {heroArticle ? (
+                <div key={heroArticle.id} className="max-w-6xl animate-[newsHeroIn_.7s_ease_both]">
                   <div className="flex flex-wrap items-center gap-3 text-xs text-white/70">
-                    <Badge className="rounded-full border-[#c99a4a]/50 bg-[#c99a4a]/15 text-[#f0ca7a]">{featured.category || "Actualité"}</Badge>
-                    <span>{new Date(featured.published_at || featured.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span>
-                    <span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" />{minutes(loc(featured, "content"))} min</span>
-                    <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{featured.views_count || 0}</span>
+                    <Badge className="rounded-full border-[#c99a4a]/50 bg-[#c99a4a]/15 text-[#f0ca7a]">{heroArticle.category || "Actualité"}</Badge>
+                    <span>{new Date(heroArticle.published_at || heroArticle.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span>
+                    <span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" />{minutes(loc(heroArticle, "content"))} min</span>
+                    <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{heroArticle.views_count || 0}</span>
                   </div>
-                  <h1 className="mt-5 max-w-6xl font-serif text-[clamp(2.8rem,7vw,8rem)] font-semibold leading-[.88] tracking-[-.035em] text-balance">{loc(featured, "title")}</h1>
-                  <p className="mt-6 max-w-3xl text-sm leading-6 text-white/75 sm:text-lg sm:leading-8">{loc(featured, "excerpt") || strip(loc(featured, "content")).slice(0, 280)}</p>
-                  <Link to={"/actualites/" + featured.slug} className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#c99a4a] px-5 py-3 text-sm font-bold text-[#151515] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#e1b96e]">{N.read} <ArrowRight className="h-4 w-4" /></Link>
+                  <h1 className="mt-5 max-w-6xl font-serif text-[clamp(2.8rem,7vw,8rem)] font-semibold leading-[.88] tracking-[-.035em] text-balance">{loc(heroArticle, "title")}</h1>
+                  <p className="mt-6 max-w-3xl text-sm leading-6 text-white/75 sm:text-lg sm:leading-8">{loc(heroArticle, "excerpt") || strip(loc(heroArticle, "content")).slice(0, 280)}</p>
+                  <Link to={"/actualites/" + heroArticle.slug} className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#c99a4a] px-5 py-3 text-sm font-bold text-[#151515] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#e1b96e]">{N.read} <ArrowRight className="h-4 w-4" /></Link>
                 </div>
               ) : (
                 <div><Sparkles className="h-8 w-8 text-[#c99a4a]" /><h1 className="mt-4 font-serif text-5xl sm:text-7xl">{N.title}</h1><p className="mt-4 text-white/60">{N.empty}</p></div>
               )}
             </div>
-            <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 text-[10px] uppercase tracking-[.3em] text-white/45"><span className="h-px w-10 bg-white/25" /><span>Inocent KOFFI · Journal</span><span className="h-px w-10 bg-white/25" /></div>
+            {heroArticles.length > 1 && (
+              <>
+                <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20"><div key={heroIndex} className="h-full origin-left bg-[#c99a4a]" style={{ animation: heroPlaying ? "news-hero-progress 7.2s linear both" : "none", width: "100%" }} /></div>
+                <div className="absolute bottom-7 right-5 flex items-center gap-2 sm:right-10">
+                  <span className="mr-2 text-xs font-bold tabular-nums text-white/80">{String(heroIndex + 1).padStart(2, "0")} / {String(heroArticles.length).padStart(2, "0")}</span>
+                  <button aria-label="Actualité précédente" onClick={() => setHeroIndex((i) => (i - 1 + heroArticles.length) % heroArticles.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/20 backdrop-blur transition hover:bg-white/20"><ChevronLeft className="h-5 w-5" /></button>
+                  <button aria-label={heroPlaying ? "Mettre le diaporama en pause" : "Lire le diaporama"} onClick={() => setHeroPlaying((value) => !value)} className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/20 backdrop-blur transition hover:bg-white/20">{heroPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</button>
+                  <button aria-label="Actualité suivante" onClick={() => setHeroIndex((i) => (i + 1) % heroArticles.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/20 backdrop-blur transition hover:bg-white/20"><ChevronRight className="h-5 w-5" /></button>
+                </div>
+              </>
+            )}
+            <div className="absolute bottom-7 left-5 hidden items-center gap-2 text-[10px] uppercase tracking-[.3em] text-white/45 lg:flex"><span className="h-px w-10 bg-white/25" /><span>Inocent KOFFI · Journal</span><span className="h-px w-10 bg-white/25" /></div>
           </section>
 
           <section className="site-container py-12 sm:py-16 lg:py-20">
