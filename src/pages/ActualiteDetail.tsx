@@ -233,7 +233,7 @@ function Related({ currentId }: { currentId: string }) {
       const db = supabase as any;
       const { data, error } = await db.from("news_relations").select("relevance,relation_reason,related:news!news_relations_related_news_id_fkey(id,slug,title_fr,excerpt_fr,category,featured_image,images,published_at,is_published)").eq("news_id", currentId).order("relevance", { ascending: false }).limit(3);
       if (error) throw error;
-      return (data || []).filter((r: any) => r.related?.is_published !== false).map((r: any) => r.related);
+      return (data || []).filter((r: any) => r.related?.is_published !== false && (!r.related?.published_at || new Date(r.related.published_at).getTime() <= Date.now())).map((r: any) => r.related);
     },
     enabled: !!currentId,
   });
