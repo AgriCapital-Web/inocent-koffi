@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, Eye, FileText, Pencil, Plus, RefreshCw, Save, Sparkles, Trash2 } from "lucide-react";
+import { CalendarDays, Eye, FileText, Pencil, Plus, RefreshCw, Save, Sparkles, Trash2, Type, Quote, List, Image as ImageIcon, Video } from "lucide-react";
 
 type News = {
   id: string; slug: string; title_fr: string; content_fr: string; excerpt_fr: string | null;
@@ -154,6 +154,8 @@ export default function AdminEditorial() {
   };
 
   const update = (key: keyof typeof emptyForm, value: string | boolean) => setForm((v) => ({ ...v, [key]: value }));
+  const appendBlock = (html: string) => setForm((v) => ({ ...v, content: [v.content.trim(), html].filter(Boolean).join("\\n\\n") }));
+  const appendMedia = (key: "images" | "videos", value: string) => setForm((v) => ({ ...v, [key]: [v[key].trim(), value].filter(Boolean).join("\\n") }));
 
   const generate = async () => {
     const raw = [form.brief, form.source && `Sources / liens à vérifier : ${form.source}`, `Format : ${form.format}`, `Rubrique : ${form.category}`, form.angle && `Angle éditorial : ${form.angle}`].filter(Boolean).join("\n\n");
@@ -335,7 +337,17 @@ export default function AdminEditorial() {
             <div><Label>Titre</Label><Input className="mt-2 text-lg font-semibold" value={form.title} onChange={(e) => update("title", e.target.value)} onBlur={() => !form.slug && update("slug", slugify(form.title))} placeholder="Titre éditorial" /></div>
             <div><Label>Slug / URL canonique</Label><Input className="mt-2" value={form.slug} onChange={(e) => update("slug", e.target.value)} placeholder="titre-de-la-publication" /></div>
             <div><Label>Chapô / résumé</Label><Textarea className="mt-2 min-h-24" value={form.excerpt} onChange={(e) => update("excerpt", e.target.value)} placeholder="Le paragraphe qui donne envie de lire." /></div>
-            <div><Label>Article</Label><Textarea className="mt-2 min-h-[360px] font-mono text-sm" value={form.content} onChange={(e) => update("content", e.target.value)} placeholder="Le contenu complet généré ou rédigé. HTML simple accepté." /></div>
+            <div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><Label>Corps de l’article</Label><span className="text-[11px] text-muted-foreground">Édition structurée · HTML éditorial</span></div>
+              <div className="mb-2 flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<h2>Nouvel intertitre</h2>")}><Type className="mr-1.5 h-3.5 w-3.5" />Intertitre</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<blockquote>Une citation à mettre en valeur.</blockquote>")}><Quote className="mr-1.5 h-3.5 w-3.5" />Citation</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<ul>\\n<li>Premier point</li>\\n<li>Deuxième point</li>\\n</ul>")}><List className="mr-1.5 h-3.5 w-3.5" />Liste</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<figure><img src=\\\"URL_IMAGE\\\" alt=\\\"Description de l’image\\\" /><figcaption>Légende de l’image</figcaption></figure>")}><ImageIcon className="mr-1.5 h-3.5 w-3.5" />Image dans l’article</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => appendMedia("videos", "URL_VIDEO")}><Video className="mr-1.5 h-3.5 w-3.5" />Vidéo galerie</Button>
+              </div>
+              <Textarea className="min-h-[360px] font-mono text-sm" value={form.content} onChange={(e) => update("content", e.target.value)} placeholder="Rédigez le contenu ou ajoutez des blocs éditoriaux. HTML simple accepté." />
+            </div>
             <div className="flex items-center justify-between rounded-xl border p-4">
               <div><p className="text-sm font-semibold">Lecture estimée</p><p className="text-xs text-muted-foreground">{readingTime(form.content)} minute{readingTime(form.content) > 1 ? "s" : ""}</p></div>
               <FileText className="h-5 w-5 text-muted-foreground" />
