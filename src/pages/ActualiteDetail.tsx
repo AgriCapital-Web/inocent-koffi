@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import DOMPurify from "dompurify";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Copy, Eye, MessageCircle, Play, CalendarDays, Clock3 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Copy, Eye, MessageCircle, Play, CalendarDays, Clock3, ChevronLeft, ChevronRight, Pause } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import NotFound from "@/pages/NotFound";
@@ -61,18 +61,20 @@ export default function ActualiteDetail() {
   const { language } = useLanguage();
   const [view, setView] = useState(0);
   const [shares, setShares] = useState(0);
+  const [mediaIndex, setMediaIndex] = useState(0);
+  const [mediaPlaying, setMediaPlaying] = useState(true);
 
   const { data: article, isLoading } = useQuery({
     queryKey: ["news-article", slug],
     enabled: !!slug,
     queryFn: async () => {
       const db = supabase as any;
-      const { data, error } = await db.from("news").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
+      const { data, error } = await db.from("news").select("*").eq("slug", slug).eq("is_published", true).lte("published_at", new Date().toISOString()).maybeSingle();
       if (data) return data as NewsItem;
       if (error) return null;
       const { data: redirect } = await db.from("news_slug_redirects").select("news_id").eq("old_slug", slug).maybeSingle();
       if (!redirect?.news_id) return null;
-      const { data: fallback } = await db.from("news").select("*").eq("id", redirect.news_id).eq("is_published", true).maybeSingle();
+      const { data: fallback } = await db.from("news").select("*").eq("id", redirect.news_id).eq("is_published", true).lte("published_at", new Date().toISOString()).maybeSingle();
       return fallback as NewsItem | null;
     },
     staleTime: 0,
@@ -103,7 +105,19 @@ export default function ActualiteDetail() {
     return (a.length ? a : article?.featured_image ? [article.featured_image] : []).map(media);
   }, [article]);
 
-  const vids = article ? parseArray(article.videos).map(media) : [];
+  const vids = useMemo(() => article ? parseArray(article.videos).map(media) : [], [article]);
+  const mediaSlides = useMemo(() => [
+    ...arr.map(src => ({ type: "image" as const, src })),
+    ...vids.map(src => ({ type: "video" as const, src })),
+  ], [arr, vids]);
+  const heroMedia = mediaSlides[mediaIndex] || mediaSlides[0];
+
+  useEffect(() => { setMediaIndex(0); setMediaPlaying(true); }, [article?.id]);
+  useEffect(() => {
+    if (!mediaPlaying || mediaSlides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setMediaIndex(index => (index + 1) % mediaSlides.length), 5600);
+    return () => window.clearInterval(timer);
+  }, [mediaPlaying, mediaSlides.length]);
   const loc = (key: "title" | "excerpt" | "content") => ((article as any)?.[key + "_" + language] || (article as any)?.[key + "_fr"] || "").trim();
   const title = loc("title");
   const excerpt = loc("excerpt") || strip(loc("content")).slice(0, 260);
@@ -146,7 +160,8 @@ export default function ActualiteDetail() {
         <Navbar />
         <main className="pt-20">
           <section className="relative isolate min-h-[78vh] overflow-hidden bg-[#0b0d0c] text-white sm:min-h-[82vh]">
-            {mainImage && <div className="absolute inset-0">{image(mainImage, title, "h-full w-full object-cover object-center scale-[1.03]")}</div>}
+            {heroMedia && <div key={heroMedia.src} className="absolute inset-0 animate-[articleMediaEnter_900ms_ease-out]">{heroMedia.type === "video" ? <video src={heroMedia.src} autoPlay muted loop playsInline className="h-full w-full object-cover object-center" aria-label={title} /> : image(heroMedia.src, title, "h-full w-full object-cover object-center animate-[articleMediaZoom_8s_ease-out_forwards]")}</div>}
+            <style>{`@keyframes articleMediaEnter{from{opacity:.35;filter:blur(6px);transform:scale(1.025)}to{opacity:1;filter:blur(0);transform:scale(1)}}@keyframes articleMediaZoom{from{transform:scale(1)}to{transform:scale(1.09)}}@media(prefers-reduced-motion:reduce){.article-media-control{animation:none!important;transition:none!important}}`}</style>
             <div className="absolute inset-0 bg-gradient-to-t from-[#080908] via-[#080908]/65 to-[#080908]/10" />
             <div className="absolute inset-0 bg-gradient-to-r from-[#080908]/80 via-transparent to-transparent" />
             <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_80%_15%,rgba(201,154,74,.32),transparent_28%)]" />
@@ -164,7 +179,13 @@ export default function ActualiteDetail() {
                 <p className="mt-5 text-xs uppercase tracking-[.18em] text-white/45">Par {article.author || "Inocent KOFFI"}</p>
               </div>
             </div>
-            <div className="absolute bottom-5 right-5 hidden items-center gap-2 text-[10px] uppercase tracking-[.3em] text-white/45 lg:flex"><span className="h-px w-12 bg-white/30" /> Journal · reportage <span className="h-px w-12 bg-white/30" /></div>
+            {mediaSlides.length > 1 && <div className="absolute bottom-5 right-4 z-10 flex items-center gap-2 sm:right-8 lg:right-14">
+              <span className="mr-1 text-[10px] font-semibold tracking-widest text-white/65">{String(mediaIndex + 1).padStart(2, "0")} / {String(mediaSlides.length).padStart(2, "0")}</span>
+              <button aria-label="Média précédent" onClick={() => { setMediaIndex(i => (i - 1 + mediaSlides.length) % mediaSlides.length); setMediaPlaying(false); }} className="article-media-control grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur transition hover:bg-white/15"><ChevronLeft className="h-4 w-4" /></button>
+              <button aria-label={mediaPlaying ? "Mettre le diaporama en pause" : "Relancer le diaporama"} onClick={() => setMediaPlaying(v => !v)} className="article-media-control grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur transition hover:bg-white/15">{mediaPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</button>
+              <button aria-label="Média suivant" onClick={() => { setMediaIndex(i => (i + 1) % mediaSlides.length); setMediaPlaying(false); }} className="article-media-control grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur transition hover:bg-white/15"><ChevronRight className="h-4 w-4" /></button>
+            </div>}
+            <div className="absolute bottom-5 left-4 hidden items-center gap-2 text-[10px] uppercase tracking-[.3em] text-white/45 lg:flex"><span className="h-px w-12 bg-white/30" /> Journal · reportage <span className="h-px w-12 bg-white/30" /></div>
           </section>
 
           <section className="site-container py-12 sm:py-16 lg:py-20">
