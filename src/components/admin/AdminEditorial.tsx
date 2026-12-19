@@ -154,8 +154,8 @@ export default function AdminEditorial() {
   };
 
   const update = (key: keyof typeof emptyForm, value: string | boolean) => setForm((v) => ({ ...v, [key]: value }));
-  const appendBlock = (html: string) => setForm((v) => ({ ...v, content: [v.content.trim(), html].filter(Boolean).join("\\n\\n") }));
-  const appendMedia = (key: "images" | "videos", value: string) => setForm((v) => ({ ...v, [key]: [v[key].trim(), value].filter(Boolean).join("\\n") }));
+  const appendBlock = (html: string) => setForm((v) => ({ ...v, content: [v.content.trim(), html].filter(Boolean).join("\n\n") }));
+  const appendMedia = (key: "images" | "videos", value: string) => setForm((v) => ({ ...v, [key]: [v[key].trim(), value].filter(Boolean).join("\n") }));
 
   const generate = async () => {
     const raw = [form.brief, form.source && `Sources / liens à vérifier : ${form.source}`, `Format : ${form.format}`, `Rubrique : ${form.category}`, form.angle && `Angle éditorial : ${form.angle}`].filter(Boolean).join("\n\n");
@@ -342,8 +342,8 @@ export default function AdminEditorial() {
               <div className="mb-2 flex flex-wrap gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<h2>Nouvel intertitre</h2>")}><Type className="mr-1.5 h-3.5 w-3.5" />Intertitre</Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<blockquote>Une citation à mettre en valeur.</blockquote>")}><Quote className="mr-1.5 h-3.5 w-3.5" />Citation</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<ul>\\n<li>Premier point</li>\\n<li>Deuxième point</li>\\n</ul>")}><List className="mr-1.5 h-3.5 w-3.5" />Liste</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<figure><img src=\\\"URL_IMAGE\\\" alt=\\\"Description de l’image\\\" /><figcaption>Légende de l’image</figcaption></figure>")}><ImageIcon className="mr-1.5 h-3.5 w-3.5" />Image dans l’article</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<ul>\n<li>Premier point</li>\n<li>Deuxième point</li>\n</ul>")}><List className="mr-1.5 h-3.5 w-3.5" />Liste</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => appendBlock("<figure><img src='URL_IMAGE' alt='Description de l’image' /><figcaption>Légende de l’image</figcaption></figure>")}><ImageIcon className="mr-1.5 h-3.5 w-3.5" />Image dans l’article</Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => appendMedia("videos", "URL_VIDEO")}><Video className="mr-1.5 h-3.5 w-3.5" />Vidéo galerie</Button>
               </div>
               <Textarea className="min-h-[360px] font-mono text-sm" value={form.content} onChange={(e) => update("content", e.target.value)} placeholder="Rédigez le contenu ou ajoutez des blocs éditoriaux. HTML simple accepté." />
