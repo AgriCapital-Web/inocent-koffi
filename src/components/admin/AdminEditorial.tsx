@@ -283,9 +283,10 @@ export default function AdminEditorial() {
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card><CardContent className="p-5"><p className="text-xs text-muted-foreground">Publications</p><p className="mt-1 text-3xl font-bold">{items.length}</p></CardContent></Card>
-        <Card><CardContent className="p-5"><p className="text-xs text-muted-foreground">En ligne</p><p className="mt-1 text-3xl font-bold">{items.filter((x) => x.is_published).length}</p></CardContent></Card>
+        <Card><CardContent className="p-5"><p className="text-xs text-muted-foreground">En ligne</p><p className="mt-1 text-3xl font-bold">{items.filter((x) => x.is_published && (!x.published_at || new Date(x.published_at).getTime() <= Date.now())).length}</p></CardContent></Card>
+        <Card><CardContent className="p-5"><p className="text-xs text-muted-foreground">Programmées</p><p className="mt-1 text-3xl font-bold">{items.filter((x) => x.is_published && !!x.published_at && new Date(x.published_at).getTime() > Date.now()).length}</p></CardContent></Card>
         <Card><CardContent className="p-5"><p className="text-xs text-muted-foreground">Brouillons</p><p className="mt-1 text-3xl font-bold">{items.filter((x) => !x.is_published).length}</p></CardContent></Card>
         <Card><CardContent className="p-5"><p className="text-xs text-muted-foreground">À la une</p><p className="mt-1 text-3xl font-bold">{items.filter((x) => x.is_featured).length}</p></CardContent></Card>
       </div>
