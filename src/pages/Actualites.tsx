@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
-import { ArrowRight, Clock3, Eye, Search, Sparkles, Play, CalendarDays } from "lucide-react";
+import { ArrowRight, Clock3, Eye, Search, Sparkles, Play, CalendarDays, Pause, ChevronLeft, ChevronRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
@@ -26,11 +26,12 @@ export default function Actualites() {
   const [cat, setCat] = useState("Toutes");
   const [q, setQ] = useState("");
   const [cinema, setCinema] = useState(true);
+  const [heroIndex, setHeroIndex] = useState(0);
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["personal-news"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("news").select("*").eq("is_published", true).order("published_at", { ascending: false }).limit(100);
+      const { data, error } = await (supabase as any).from("news").select("*").eq("is_published", true).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data as NewsItem[];
     },
@@ -41,10 +42,19 @@ export default function Actualites() {
   const loc = (x: NewsItem, k: "title" | "excerpt" | "content") => ((x as any)[k + "_" + language] || x[k === "title" ? "title_fr" : k === "excerpt" ? "excerpt_fr" : "content_fr"] || "").trim();
   const categories = useMemo(() => ["Toutes", ...Array.from(new Set(items.map(i => i.category?.trim()).filter(Boolean) as string[]))], [items]);
   const filtered = useMemo(() => items.filter(i => (cat === "Toutes" || i.category === cat) && (!q || [loc(i, "title"), loc(i, "excerpt"), strip(loc(i, "content")), i.category].join(" ").toLowerCase().includes(q.toLowerCase()))), [items, cat, q, language]);
-  const featured = filtered.find(i => i.is_featured) || filtered[0];
+  const heroSlides = useMemo(() => {
+    const pinned = filtered.filter(i => i.is_featured);
+    return (pinned.length ? pinned : filtered).slice(0, 6);
+  }, [filtered]);
+  const featured = heroSlides[heroIndex] || filtered[0];
   const others = filtered.filter(i => i.id !== featured?.id);
 
-  useEffect(() => setCinema(true), [featured?.id]);
+  useEffect(() => { setHeroIndex(0); setCinema(true); }, [cat, q]);
+  useEffect(() => {
+    if (!cinema || heroSlides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => setHeroIndex(index => (index + 1) % heroSlides.length), 7600);
+    return () => window.clearTimeout(timer);
+  }, [cinema, heroIndex, heroSlides.length]);
 
   return (
     <>
@@ -56,7 +66,8 @@ export default function Actualites() {
         <Navbar />
         <main className="pt-20">
           <section className="relative min-h-[82vh] overflow-hidden bg-[#0b0d0c] text-white">
-            {featured && <div className={"absolute inset-0 " + (cinema ? "scale-[1.04] transition-transform duration-[1800ms]" : "")}>{safeImage(media(parseArray(featured.images)[0] || featured.featured_image), loc(featured, "title"))}</div>}
+            {featured && <div key={featured.id} className="absolute inset-0 animate-[newsHeroIn_900ms_cubic-bezier(.2,.75,.2,1)]">{safeImage(media(parseArray(featured.images)[0] || featured.featured_image), loc(featured, "title"))}<div className="absolute inset-0 scale-[1.06] animate-[newsHeroZoom_8s_ease-out_forwards]" /></div>}
+            <style>{`@keyframes newsHeroIn{from{opacity:.35;transform:scale(1.025);filter:blur(5px)}to{opacity:1;transform:scale(1);filter:blur(0)}}@keyframes newsHeroZoom{from{transform:scale(1)}to{transform:scale(1.1)}}@media(prefers-reduced-motion:reduce){.news-cinema-control{animation:none!important;transition:none!important}}`}</style>
             <div className="absolute inset-0 bg-gradient-to-t from-[#080908] via-[#080908]/65 to-[#080908]/15" />
             <div className="absolute inset-0 bg-gradient-to-r from-[#080908]/75 via-[#080908]/20 to-transparent" />
             <div className="absolute inset-0 [background-image:radial-gradient(circle_at_78%_18%,rgba(201,154,74,.3),transparent_30%)]" />
@@ -78,7 +89,13 @@ export default function Actualites() {
                 <div><Sparkles className="h-8 w-8 text-[#c99a4a]" /><h1 className="mt-4 font-serif text-5xl sm:text-7xl">{N.title}</h1><p className="mt-4 text-white/60">{N.empty}</p></div>
               )}
             </div>
-            <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 text-[10px] uppercase tracking-[.3em] text-white/45"><span className="h-px w-10 bg-white/25" /><span>Inocent KOFFI · Journal</span><span className="h-px w-10 bg-white/25" /></div>
+            {heroSlides.length > 1 && <div className="absolute bottom-5 right-4 z-10 flex items-center gap-2 sm:right-8 lg:right-14">
+              <div className="mr-2 hidden items-center gap-1.5 sm:flex">{heroSlides.map((item, index) => <button key={item.id} aria-label={`Afficher l’actualité ${index + 1}`} onClick={() => { setHeroIndex(index); setCinema(false); }} className="h-1 overflow-hidden rounded-full bg-white/30 transition-all" style={{ width: index === heroIndex ? 34 : 13 }}><span className="block h-full bg-[#c99a4a]" style={{ width: index === heroIndex ? "100%" : "0%" }} /></button>)}</div>
+              <button aria-label="Actualité précédente" onClick={() => { setHeroIndex(i => (i - 1 + heroSlides.length) % heroSlides.length); setCinema(false); }} className="news-cinema-control grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur transition hover:bg-white/15"><ChevronLeft className="h-4 w-4" /></button>
+              <button aria-label={cinema ? "Mettre en pause le diaporama" : "Relancer le diaporama"} onClick={() => setCinema(v => !v)} className="news-cinema-control grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur transition hover:bg-white/15">{cinema ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</button>
+              <button aria-label="Actualité suivante" onClick={() => { setHeroIndex(i => (i + 1) % heroSlides.length); setCinema(false); }} className="news-cinema-control grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur transition hover:bg-white/15"><ChevronRight className="h-4 w-4" /></button>
+            </div>}
+            <div className="absolute bottom-5 left-4 flex items-center gap-2 text-[10px] uppercase tracking-[.3em] text-white/45 sm:left-8 lg:left-14"><span className="h-px w-10 bg-white/25" /><span>Inocent KOFFI · Journal</span></div>
           </section>
 
           <section className="site-container py-12 sm:py-16 lg:py-20">
