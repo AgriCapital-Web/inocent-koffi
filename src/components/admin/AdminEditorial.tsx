@@ -38,7 +38,7 @@ const FORMAT_PRESETS = ["Analyse", "Carnet de terrain", "Actualité projet", "Op
 
 const emptyForm = {
   title: "", slug: "", category: "Décryptage", format: "Analyse", angle: "", source: "", brief: "",
-  excerpt: "", content: "", featured_image: "", images: "", videos: "",
+  excerpt: "", content: "", featured_image: "", images: "", videos: "", publish_at: "",
   author: "Inocent KOFFI", is_published: false, is_featured: false,
 };
 
@@ -139,8 +139,9 @@ export default function AdminEditorial() {
     setForm({
       title: n.title_fr || "", slug: n.slug || "", category: n.category || "Décryptage", format: "Analyse", angle: "",
       source: "", brief: "", excerpt: n.excerpt_fr || "", content: n.content_fr || "", featured_image: n.featured_image || "",
-      images: asLines(n.images), videos: asLines(n.videos), author: n.author || "Inocent KOFFI",
-      is_published: !!n.is_published, is_featured: !!n.is_featured,
+      images: asLines(n.images), videos: asLines(n.videos),
+      publish_at: n.published_at ? new Date(new Date(n.published_at).getTime() - new Date(n.published_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
+      author: n.author || "Inocent KOFFI", is_published: !!n.is_published, is_featured: !!n.is_featured,
     });
     setRelatedItems([]);
     setGeneratedTranslations({});
@@ -240,7 +241,7 @@ export default function AdminEditorial() {
       videos: form.videos.split("\n").map((x) => x.trim()).filter(Boolean),
       is_published: published,
       is_featured: form.is_featured,
-      published_at: published ? (editing?.published_at || new Date().toISOString()) : null,
+      published_at: published ? (form.publish_at ? new Date(form.publish_at).toISOString() : (editing?.published_at || new Date().toISOString())) : null,
       author: form.author.trim() || "Inocent KOFFI",
     };
     const query = editing ? db.from("news").update(payload).eq("id", editing.id) : db.from("news").insert(payload);
@@ -301,7 +302,7 @@ export default function AdminEditorial() {
                     {n.featured_image ? <img src={n.featured_image} alt="" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.src = "/placeholder.svg"; }} /> : <FileText className="h-5 w-5 text-muted-foreground" />}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap gap-2"><Badge variant="outline">{n.category || "Décryptage"}</Badge>{n.is_featured && <Badge>À la une</Badge>}{!n.is_published && <Badge variant="secondary">Brouillon</Badge>}</div>
+                    <div className="flex flex-wrap gap-2"><Badge variant="outline">{n.category || "Décryptage"}</Badge>{n.is_featured && <Badge>À la une</Badge>}{n.is_published && n.published_at && new Date(n.published_at).getTime() > Date.now() && <Badge variant="secondary">Programmée</Badge>}{!n.is_published && <Badge variant="secondary">Brouillon</Badge>}</div>
                     <h3 className="mt-1 font-semibold">{n.title_fr}</h3>
                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{n.excerpt_fr || stripHtml(n.content_fr)}</p>
                   </div>
@@ -373,6 +374,11 @@ export default function AdminEditorial() {
             </div>
             <div><Label>Galerie — une URL par ligne</Label><Textarea className="mt-2" rows={3} value={form.images} onChange={(e) => update("images", e.target.value)} /></div>
             <div><Label>Vidéos — une URL par ligne</Label><Textarea className="mt-2" rows={3} value={form.videos} onChange={(e) => update("videos", e.target.value)} /></div>
+            <div className="rounded-xl border p-4">
+              <Label htmlFor="editorial-publish-at">Date et heure de publication</Label>
+              <Input id="editorial-publish-at" type="datetime-local" className="mt-2 max-w-sm" value={form.publish_at} onChange={(e) => update("publish_at", e.target.value)} />
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">Laissez vide pour publier immédiatement. Une date future programme la mise en ligne automatiquement, sans rendre l’article visible avant cette échéance.</p>
+            </div>
             <div className="flex flex-wrap items-center gap-5 rounded-xl border p-4">
               <label className="flex items-center gap-2 text-sm"><Switch checked={form.is_featured} onCheckedChange={(v) => update("is_featured", v)} /> À la une</label>
               <label className="flex items-center gap-2 text-sm"><Switch checked={form.is_published} onCheckedChange={(v) => update("is_published", v)} /> Publié</label>
