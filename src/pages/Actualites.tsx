@@ -17,7 +17,7 @@ type NewsItem = { id: string; slug: string; title_fr: string; excerpt_fr?: strin
 const parseArray = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : typeof v === "string" ? (() => { try { const p = JSON.parse(v); return Array.isArray(p) ? p.filter((x): x is string => typeof x === "string") : []; } catch { return []; } })() : [];
 const strip = (v = "") => v.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const media = (v?: string | null) => { if (!v) return ""; const value = v.trim(); if (/^https?:\/\//i.test(value)) return value.replace(/^http:\/\//i, "https://"); if (value.startsWith("images/")) return "/" + value; if (value.startsWith("/inauguration/") || value.startsWith("/formation/")) return "https://www.agricapital.ci" + value; return value.startsWith("/") ? value : "/" + value; };
-const safeImage = (src: string | undefined, alt: string) => <img src={media(src) || "/placeholder.svg"} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(e) => { const i = e.currentTarget; if (i.src.endsWith("/placeholder.svg")) return; i.onerror = null; i.src = "/placeholder.svg"; }} />;
+const safeImage = (src: string | undefined, alt: string, className = "h-full w-full object-cover") => <img src={media(src) || "/placeholder.svg"} alt={alt} loading="lazy" decoding="async" className={className} onError={(e) => { const i = e.currentTarget; if (i.src.endsWith("/placeholder.svg")) return; i.onerror = null; i.src = "/placeholder.svg"; }} />;
 const minutes = (t = "") => Math.max(1, Math.ceil(strip(t).split(/\s+/).filter(Boolean).length / 220));
 
 export default function Actualites() {
@@ -44,7 +44,7 @@ export default function Actualites() {
   const filtered = useMemo(() => items.filter(i => (cat === "Toutes" || i.category === cat) && (!q || [loc(i, "title"), loc(i, "excerpt"), strip(loc(i, "content")), i.category].join(" ").toLowerCase().includes(q.toLowerCase()))), [items, cat, q, language]);
   const heroSlides = useMemo(() => {
     const pinned = filtered.filter(i => i.is_featured);
-    return (pinned.length ? pinned : filtered).slice(0, 6);
+    return [...pinned, ...filtered.filter(i => !i.is_featured)].slice(0, 6);
   }, [filtered]);
   const featured = heroSlides[heroIndex] || filtered[0];
   const others = filtered.filter(i => i.id !== featured?.id);
@@ -66,7 +66,7 @@ export default function Actualites() {
         <Navbar />
         <main className="pt-20">
           <section className="relative min-h-[82vh] overflow-hidden bg-[#0b0d0c] text-white">
-            {featured && <div key={featured.id} className="absolute inset-0 animate-[newsHeroIn_900ms_cubic-bezier(.2,.75,.2,1)]">{safeImage(media(parseArray(featured.images)[0] || featured.featured_image), loc(featured, "title"))}<div className="absolute inset-0 scale-[1.06] animate-[newsHeroZoom_8s_ease-out_forwards]" /></div>}
+            {featured && <div key={featured.id} className="absolute inset-0 animate-[newsHeroIn_900ms_cubic-bezier(.2,.75,.2,1)]">{safeImage(media(parseArray(featured.images)[0] || featured.featured_image), loc(featured, "title"), "h-full w-full object-cover animate-[newsHeroZoom_8s_ease-out_forwards]")}</div>}
             <style>{`@keyframes newsHeroIn{from{opacity:.35;transform:scale(1.025);filter:blur(5px)}to{opacity:1;transform:scale(1);filter:blur(0)}}@keyframes newsHeroZoom{from{transform:scale(1)}to{transform:scale(1.1)}}@media(prefers-reduced-motion:reduce){.news-cinema-control{animation:none!important;transition:none!important}}`}</style>
             <div className="absolute inset-0 bg-gradient-to-t from-[#080908] via-[#080908]/65 to-[#080908]/15" />
             <div className="absolute inset-0 bg-gradient-to-r from-[#080908]/75 via-[#080908]/20 to-transparent" />
